@@ -10,6 +10,8 @@ import {
 } from "../pdfjs/web/pdf_viewer.mjs";
 import { getDisplayFilename } from "../shared/pdf-detection.js";
 import { loadPrefs, savePrefs, subscribePrefs } from "../shared/storage.js";
+import { computeWheelZoomScale } from "../shared/zoom-helpers.js";
+import { TemporaryInkOverlay } from "./ink-overlay.js";
 
 const PDFJS_ASSETS = {
   cMapUrl: "../pdfjs/cmaps/",
@@ -35,6 +37,7 @@ const els = {
   fitIconPage: document.getElementById("fitIconPage"),
   rotateCcwBtn: document.getElementById("rotateCcwBtn"),
   rotateCwBtn: document.getElementById("rotateCwBtn"),
+  drawToggleBtn: document.getElementById("drawToggleBtn"),
   darkModeBtn: document.getElementById("darkModeBtn"),
   findToggleBtn: document.getElementById("findToggleBtn"),
   downloadBtn: document.getElementById("downloadBtn"),
@@ -49,6 +52,11 @@ const els = {
   findCloseBtn: document.getElementById("findCloseBtn"),
   viewerContainer: document.getElementById("viewerContainer"),
   viewer: document.getElementById("viewer"),
+  inkCanvas: document.getElementById("inkCanvas"),
+  inkBar: document.getElementById("inkBar"),
+  inkAutoFadeBtn: document.getElementById("inkAutoFadeBtn"),
+  inkClearBtn: document.getElementById("inkClearBtn"),
+  inkCloseBtn: document.getElementById("inkCloseBtn"),
   pickerOverlay: document.getElementById("pickerOverlay"),
   localFileInput: document.getElementById("localFileInput"),
   chooseFileBtn: document.getElementById("chooseFileBtn"),
@@ -73,7 +81,18 @@ const state = {
   pdfDocument: null,
   loadingTask: null,
   isPrinting: false,
+  zoomSaveTimer: 0,
 };
+
+const inkOverlay = new TemporaryInkOverlay({
+  canvas: els.inkCanvas,
+  viewerContainer: els.viewerContainer,
+  viewerElement: els.viewer,
+  onModeChange: (active) => {
+    els.drawToggleBtn.setAttribute("aria-pressed", String(active));
+    els.inkBar.hidden = !active;
+  },
+});
 
 const eventBus = new EventBus();
 const linkService = new PDFLinkService({
@@ -150,6 +169,7 @@ function setDocumentControlsEnabled(enabled) {
     els.fitToggleBtn,
     els.rotateCcwBtn,
     els.rotateCwBtn,
+    els.drawToggleBtn,
     els.findToggleBtn,
     els.downloadBtn,
     els.printBtn,
@@ -160,6 +180,8 @@ function setDocumentControlsEnabled(enabled) {
   if (!enabled) {
     els.prevPageBtn.disabled = true;
     els.nextPageBtn.disabled = true;
+    inkOverlay.setActive(false);
+    inkOverlay.clear();
   }
 }
 
@@ -417,6 +439,45 @@ function stepZoom(direction) {
   savePrefs({ zoomMode: val });
 }
 
+function scheduleSaveZoom(scaleValue) {
+  state.zoomMode = scaleValue;
+  if (state.zoomSaveTimer) {
+    clearTimeout(state.zoomSaveTimer);
+  }
+  state.zoomSaveTimer = window.setTimeout(() => {
+    state.zoomSaveTimer = 0;
+    savePrefs({ zoomMode: scaleValue });
+  }, 250);
+}
+
+function handleWheelZoom(event) {
+  if (!event.ctrlKey && !event.metaKey) {
+    return;
+  }
+  event.preventDefault();
+  if (!state.pdfDocument || event.deltaY === 0) {
+    return;
+  }
+
+  const prevScale = pdfViewer.currentScale || 1;
+  const nextScale = computeWheelZoomScale(prevScale, event.deltaY, event.deltaMode);
+  if (nextScale === prevScale) {
+    return;
+  }
+
+  const rect = els.viewerContainer.getBoundingClientRect();
+  const offsetX = event.clientX - rect.left;
+  const offsetY = event.clientY - rect.top;
+  const contentX = (els.viewerContainer.scrollLeft + offsetX) / prevScale;
+  const contentY = (els.viewerContainer.scrollTop + offsetY) / prevScale;
+
+  pdfViewer.currentScale = nextScale;
+  els.viewerContainer.scrollLeft = contentX * nextScale - offsetX;
+  els.viewerContainer.scrollTop = contentY * nextScale - offsetY;
+
+  scheduleSaveZoom(String(nextScale));
+}
+
 function applyZoomInput() {
   if (!state.pdfDocument) return;
   const raw = els.zoomInput.value.trim().replace("%", "");
@@ -448,6 +509,7 @@ function wireEvents() {
     }
     updatePageControls();
     updateZoomControls();
+    inkOverlay.resize();
   });
 
   eventBus.on("pagechanging", () => {
@@ -456,6 +518,11 @@ function wireEvents() {
 
   eventBus.on("scalechanging", () => {
     updateZoomControls();
+    inkOverlay.resize();
+  });
+
+  eventBus.on("rotationchanging", () => {
+    inkOverlay.clear();
   });
 
   eventBus.on("updatefindmatchescount", ({ matchesCount }) => {
@@ -523,6 +590,31 @@ function wireEvents() {
     pdfViewer.pagesRotation = (pdfViewer.pagesRotation + 90) % 360;
   });
 
+  els.drawToggleBtn.addEventListener("click", () => {
+    inkOverlay.setActive(!inkOverlay.active);
+  });
+  els.inkAutoFadeBtn.addEventListener("click", () => {
+    const next = !inkOverlay.autoFade;
+    inkOverlay.setAutoFade(next);
+    els.inkAutoFadeBtn.setAttribute("aria-pressed", String(next));
+  });
+  els.inkClearBtn.addEventListener("click", () => {
+    inkOverlay.clear();
+  });
+  els.inkCloseBtn.addEventListener("click", () => {
+    inkOverlay.setActive(false);
+  });
+  for (const dot of els.inkBar.querySelectorAll(".ink-dot")) {
+    dot.addEventListener("click", () => {
+      for (const other of els.inkBar.querySelectorAll(".ink-dot")) {
+        const isCurrent = other === dot;
+        other.classList.toggle("selected", isCurrent);
+        other.setAttribute("aria-checked", String(isCurrent));
+      }
+      inkOverlay.setColor(dot.dataset.color);
+    });
+  }
+
   els.darkModeBtn.addEventListener("click", toggleDarkMode);
   els.findToggleBtn.addEventListener("click", () => {
     if (els.findBar.hidden) openFindBar();
@@ -577,6 +669,7 @@ function wireEvents() {
     }
   });
 
+  window.addEventListener("wheel", handleWheelZoom, { passive: false });
   window.addEventListener("keydown", handleGlobalKeydown);
 }
 
@@ -598,6 +691,13 @@ function handleGlobalKeydown(event) {
   if (event.altKey && event.shiftKey && key === "d") {
     event.preventDefault();
     toggleDarkMode();
+    return;
+  }
+  if (event.altKey && event.shiftKey && key === "i") {
+    event.preventDefault();
+    if (state.pdfDocument) {
+      inkOverlay.setActive(!inkOverlay.active);
+    }
     return;
   }
   if (mod && key === "f") {
@@ -638,9 +738,16 @@ function handleGlobalKeydown(event) {
     savePrefs({ zoomMode: "auto" });
     return;
   }
-  if (event.key === "Escape" && !els.findBar.hidden) {
-    event.preventDefault();
-    closeFindBar();
+  if (event.key === "Escape") {
+    if (!els.findBar.hidden) {
+      event.preventDefault();
+      closeFindBar();
+      return;
+    }
+    if (inkOverlay.active) {
+      event.preventDefault();
+      inkOverlay.setActive(false);
+    }
   }
 }
 

@@ -11,6 +11,8 @@ import {
   isAttachmentDisposition,
   isPdfResponse,
 } from "../src/shared/pdf-detection.js";
+import { computeStrokeAlpha, INK_FADE_MS, INK_HOLD_MS } from "../src/shared/ink-math.js";
+import { computeWheelZoomScale, MAX_ZOOM, MIN_ZOOM } from "../src/shared/zoom-helpers.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -131,11 +133,14 @@ test("dist bundle contains valid MV3 manifest, icons, and local pdfjs assets", (
     "viewer/viewer.css",
     "viewer/viewer.js",
     "viewer/pdfjs-init.js",
+    "viewer/ink-overlay.js",
     "popup/popup.html",
     "popup/popup.css",
     "popup/popup.js",
     "shared/pdf-detection.js",
     "shared/storage.js",
+    "shared/zoom-helpers.js",
+    "shared/ink-math.js",
     "pdfjs/LICENSE",
     "pdfjs/build/pdf.mjs",
     "pdfjs/build/pdf.worker.mjs",
@@ -157,4 +162,31 @@ test("dist bundle contains valid MV3 manifest, icons, and local pdfjs assets", (
     const html = fs.readFileSync(path.join(distDir, htmlFile), "utf8");
     assert.doesNotMatch(html, /https?:\/\//i, `${htmlFile} must not reference remote URLs`);
   }
+});
+
+test("computeWheelZoomScale zooms PDF smoothly and respects min/max bounds", () => {
+  const zoomedIn = computeWheelZoomScale(1.0, -100, 0);
+  const zoomedOut = computeWheelZoomScale(1.0, 100, 0);
+  assert.ok(zoomedIn > 1.0 && zoomedIn < 1.3);
+  assert.ok(zoomedOut < 1.0 && zoomedOut > 0.75);
+
+  assert.equal(computeWheelZoomScale(MAX_ZOOM, -120, 0), MAX_ZOOM);
+  assert.equal(computeWheelZoomScale(MIN_ZOOM, 120, 0), MIN_ZOOM);
+  assert.equal(computeWheelZoomScale(1.25, 0, 0), 1.25);
+
+  const lineModeZoom = computeWheelZoomScale(1.0, -3, 1);
+  assert.ok(lineModeZoom > 1.0);
+});
+
+test("computeStrokeAlpha holds opacity during presentation hold and fades to zero", () => {
+  assert.equal(INK_HOLD_MS + INK_FADE_MS, 5000);
+  assert.equal(computeStrokeAlpha({ endedAt: null }, 5000), 1);
+  assert.equal(computeStrokeAlpha({ endedAt: 1000, autoFade: false }, 999_999), 1);
+  assert.equal(computeStrokeAlpha({ endedAt: 1000 }, 1000 + INK_HOLD_MS), 1);
+
+  const midFade = computeStrokeAlpha({ endedAt: 1000 }, 1000 + INK_HOLD_MS + INK_FADE_MS / 2);
+  assert.ok(midFade > 0 && midFade < 1);
+
+  assert.equal(computeStrokeAlpha({ endedAt: 1000 }, 1000 + INK_HOLD_MS + INK_FADE_MS), 0);
+  assert.equal(computeStrokeAlpha({ endedAt: 1000 }, 1000 + INK_HOLD_MS + INK_FADE_MS + 500), 0);
 });

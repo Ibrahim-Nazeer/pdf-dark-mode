@@ -10,7 +10,8 @@ The built-in PDF viewer in Google Chrome and Brave renders documents on a bright
 
 ## Features
 
-- **Familiar, Minimalist Top Toolbar:** Document title, page jump (`N / Total`) with previous/next buttons, zoom in/out/percentage input, fit-to-width / fit-to-page toggle, clockwise & counter-clockwise rotation, download, print, and text search.
+- **Familiar, Minimalist Top Toolbar:** Document title, page jump (`N / Total`) with previous/next buttons, zoom in/out/percentage input, `Ctrl + Scroll Wheel` PDF zoom, fit-to-width / fit-to-page toggle, clockwise & counter-clockwise rotation, temporary presentation ink, download, print, and text search.
+- **Temporary Presentation Ink (`Alt+Shift+I`):** Draw freehand highlights/circles directly over PDF pages while presenting or teaching; strokes stay anchored to page content during scrolling/zooming and auto-fade in 5 seconds (toggleable directly from the ink bar).
 - **Persistent Dark Mode (`Alt+Shift+D`):** Toggle dark pages directly from the toolbar or extension popup; your preference (and last zoom/fit mode) persists across sessions and syncs across open tabs via `chrome.storage.local`.
 - **Selectable & Searchable Text:** Full text selection and floating find bar (`Ctrl+F` / `Cmd+F`) with match counter (`current / total`) and un-inverted highlight colors.
 - **True Ink Printing & Original Downloads:** Printing renders un-inverted white-page ink (`@media print`), and Download saves the original PDF bytes directly.
@@ -50,6 +51,8 @@ Alternatively, click the extension toolbar icon and use **Open Local PDF…** (o
 ## Shortcuts
 
 - `Alt+Shift+D` — Toggle Dark Mode
+- `Alt+Shift+I` — Toggle Temporary Draw (auto-fading presentation ink; `Esc` to exit)
+- `Ctrl + Scroll` — Zoom PDF in / out around cursor (without zooming browser UI)
 - `Ctrl+F` / `Cmd+F` — Find in document (`Enter` / `Shift+Enter` for next/previous)
 - `Ctrl+P` / `Cmd+P` — Print (always renders un-inverted white-page ink)
 - `Ctrl+S` / `Cmd+S` — Download original PDF

@@ -133,7 +133,8 @@ body {
   outline-offset: 1px;
 }
 
-.dark-toggle-btn[aria-pressed="true"] {
+.dark-toggle-btn[aria-pressed="true"],
+.toggle-btn[aria-pressed="true"] {
   background-color: var(--control-active);
   color: var(--accent);
 }
@@ -275,8 +276,98 @@ html.dark-mode .pdfViewer .canvasWrapper {
   background-color: rgba(138, 180, 248, 0.55);
 }
 
-.pdfViewer .annotationLayer .linkAnnotation > a:hover {
+.pdfViewer .annotationLayer .linkAnnotation>a:hover {
   background-color: rgba(138, 180, 248, 0.18);
+}
+
+/* Temporary presentation ink overlay */
+.ink-canvas {
+  position: fixed;
+  top: var(--toolbar-height);
+  left: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.ink-canvas.active {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+body.ink-drawing .viewer-container {
+  user-select: none;
+}
+
+.ink-bar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: rgba(40, 41, 44, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  z-index: 25;
+  user-select: none;
+}
+
+.ink-bar[hidden] {
+  display: none;
+}
+
+.ink-colors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ink-dot {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.ink-dot.selected {
+  border-color: #ffffff;
+  transform: scale(1.12);
+}
+
+.pill-btn {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.pill-btn:hover {
+  background: var(--control-hover);
+  color: var(--text-primary);
+}
+
+.pill-btn[aria-pressed="true"] {
+  background: var(--control-active);
+  border-color: rgba(138, 180, 248, 0.45);
+  color: var(--accent);
+}
+
+.pill-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* Modals & Overlays */
@@ -390,6 +481,7 @@ html.dark-mode .pdfViewer .canvasWrapper {
 }
 
 @media print {
+
   html,
   body {
     width: auto;
@@ -401,6 +493,8 @@ html.dark-mode .pdfViewer .canvasWrapper {
   .toolbar,
   .loading-bar,
   .find-bar,
+  .ink-canvas,
+  .ink-bar,
   .viewer-container,
   .overlay-card,
   .print-toast {
