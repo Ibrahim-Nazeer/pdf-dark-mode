@@ -1,0 +1,443 @@
+:root {
+  --toolbar-height: 52px;
+  --toolbar-bg: #28292c;
+  --toolbar-border: rgba(255, 255, 255, 0.08);
+  --backdrop-bg: #191a1c;
+  --control-hover: rgba(255, 255, 255, 0.1);
+  --control-active: rgba(138, 180, 248, 0.18);
+  --text-primary: #e8eaed;
+  --text-muted: #9aa0a6;
+  --accent: #8ab4f8;
+  --input-bg: #1e1f22;
+  --page-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--backdrop-bg);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+}
+
+/* Compact Chromium-style top toolbar */
+.toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--toolbar-height);
+  padding: 0 14px;
+  background-color: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-border);
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) auto minmax(120px, 1fr);
+  align-items: center;
+  gap: 8px;
+  z-index: 20;
+  user-select: none;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.doc-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toolbar-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.icon-btn.small {
+  width: 28px;
+  height: 28px;
+}
+
+.icon-btn svg {
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background-color: var(--control-hover);
+}
+
+.icon-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.icon-btn:focus-visible,
+.page-input:focus-visible,
+.zoom-input:focus-visible,
+.find-input:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.dark-toggle-btn[aria-pressed="true"] {
+  background-color: var(--control-active);
+  color: var(--accent);
+}
+
+.page-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 2px;
+}
+
+.page-input,
+.zoom-input {
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  text-align: center;
+  padding: 0 4px;
+}
+
+.page-input {
+  width: 40px;
+}
+
+.zoom-input {
+  width: 54px;
+}
+
+.page-sep,
+.page-count {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+/* Loading bar */
+.loading-bar {
+  position: fixed;
+  top: var(--toolbar-height);
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  z-index: 25;
+}
+
+.loading-progress {
+  width: 0%;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.15s ease;
+}
+
+/* Floating Find bar */
+.find-bar {
+  position: fixed;
+  top: calc(var(--toolbar-height) + 8px);
+  right: 18px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: #2b2d30;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  z-index: 30;
+}
+
+.find-bar[hidden] {
+  display: none;
+}
+
+.find-input {
+  width: 190px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+
+.find-count {
+  min-width: 52px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.find-count.not-found {
+  color: #f28b82;
+}
+
+/* PDF Viewer Scroll Container */
+.viewer-container {
+  position: absolute;
+  top: var(--toolbar-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: auto;
+  background-color: var(--backdrop-bg);
+  padding: 12px 0 24px;
+}
+
+.pdfViewer .page {
+  margin: 0 auto 14px auto;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: var(--page-shadow);
+  background-color: #ffffff;
+}
+
+/* Dark Mode Page Compositing (sole functional addition) */
+html.dark-mode .pdfViewer .page {
+  background-color: #1e1e1e;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+html.dark-mode .pdfViewer .canvasWrapper {
+  filter: invert(0.88) hue-rotate(180deg) contrast(0.95) brightness(0.96);
+}
+
+/* Keep text selection and find highlights crisp & un-inverted */
+.pdfViewer .textLayer ::selection {
+  background: rgba(138, 180, 248, 0.34);
+  color: transparent;
+}
+
+.pdfViewer .textLayer .highlight {
+  background-color: rgba(251, 188, 4, 0.35);
+  border-radius: 2px;
+}
+
+.pdfViewer .textLayer .highlight.selected {
+  background-color: rgba(138, 180, 248, 0.55);
+}
+
+.pdfViewer .annotationLayer .linkAnnotation > a:hover {
+  background-color: rgba(138, 180, 248, 0.18);
+}
+
+/* Modals & Overlays */
+.overlay-card {
+  position: fixed;
+  top: var(--toolbar-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(17, 18, 20, 0.85);
+  z-index: 40;
+}
+
+.overlay-card[hidden] {
+  display: none;
+}
+
+.card {
+  width: 100%;
+  max-width: 390px;
+  padding: 20px;
+  background: #28292c;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.card p {
+  margin: 0 0 16px;
+  color: #bdc1c6;
+  line-height: 1.5;
+}
+
+.modal-input {
+  width: 100%;
+  height: 34px;
+  margin-bottom: 14px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn {
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.btn.primary {
+  background: var(--accent);
+  color: #202124;
+}
+
+.btn.primary:hover {
+  background: #aecbfa;
+}
+
+.btn.secondary {
+  background: transparent;
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.btn.secondary:hover {
+  background: var(--control-hover);
+}
+
+/* Print toast & print-only container */
+.print-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #28292c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  z-index: 50;
+}
+
+.print-toast[hidden] {
+  display: none;
+}
+
+#printContainer {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    width: auto;
+    height: auto;
+    overflow: visible;
+    background: #ffffff !important;
+  }
+
+  .toolbar,
+  .loading-bar,
+  .find-bar,
+  .viewer-container,
+  .overlay-card,
+  .print-toast {
+    display: none !important;
+  }
+
+  #printContainer {
+    display: block !important;
+  }
+
+  #printContainer .print-page {
+    margin: 0;
+    padding: 0;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  #printContainer .print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  #printContainer canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    grid-template-columns: auto 1fr auto;
+    padding: 0 8px;
+  }
+
+  .doc-title {
+    max-width: 90px;
+  }
+}

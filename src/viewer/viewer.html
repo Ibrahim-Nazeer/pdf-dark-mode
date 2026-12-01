@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" class="dark-mode">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dark PDF Viewer</title>
+  <link rel="icon" type="image/png" href="../icons/icon32.png" />
+  <link rel="stylesheet" href="../pdfjs/web/pdf_viewer.css" />
+  <link rel="stylesheet" href="viewer.css" />
+</head>
+<body>
+  <header class="toolbar" role="toolbar" aria-label="PDF Controls">
+    <div class="toolbar-left">
+      <span id="docTitle" class="doc-title" title="Document.pdf">Document.pdf</span>
+    </div>
+
+    <div class="toolbar-center">
+      <div class="control-group" aria-label="Page navigation">
+        <button id="prevPageBtn" class="icon-btn" type="button" title="Previous page (Left / PageUp)" aria-label="Previous page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+        </button>
+        <div class="page-indicator">
+          <input
+            id="pageInput"
+            class="page-input"
+            type="text"
+            inputmode="numeric"
+            value="1"
+            aria-label="Current page"
+          />
+          <span class="page-sep">/</span>
+          <span id="pageCount" class="page-count">0</span>
+        </div>
+        <button id="nextPageBtn" class="icon-btn" type="button" title="Next page (Right / PageDown)" aria-label="Next page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59 16.59 10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>
+        </button>
+      </div>
+
+      <span class="divider" aria-hidden="true"></span>
+
+      <div class="control-group" aria-label="Zoom controls">
+        <button id="zoomOutBtn" class="icon-btn" type="button" title="Zoom out (Ctrl+-)" aria-label="Zoom out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2H5z"/></svg>
+        </button>
+        <input
+          id="zoomInput"
+          class="zoom-input"
+          type="text"
+          value="100%"
+          aria-label="Zoom percentage"
+          title="Zoom level (Enter to apply)"
+        />
+        <button id="zoomInBtn" class="icon-btn" type="button" title="Zoom in (Ctrl++)" aria-label="Zoom in">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>
+        </button>
+        <button id="fitToggleBtn" class="icon-btn" type="button" title="Fit to width / page" aria-label="Fit to width or page">
+          <svg id="fitIconWidth" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 19h16v2H4v-2zm0-16h16v2H4V3zm12 6 4 3-4 3v-2H8v2l-4-3 4-3v2h8V9z"/>
+          </svg>
+          <svg id="fitIconPage" viewBox="0 0 24 24" aria-hidden="true" hidden>
+            <path d="M5 5h5V3H3v7h2V5zm5 14H5v-5H3v7h7v-2zm11-5h-2v5h-5v2h7v-7zm-2-4h2V3h-7v2h5v5z"/>
+          </svg>
+        </button>
+      </div>
+
+      <span class="divider" aria-hidden="true"></span>
+
+      <div class="control-group" aria-label="Page rotation">
+        <button id="rotateCcwBtn" class="icon-btn" type="button" title="Rotate counter-clockwise" aria-label="Rotate counter-clockwise">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z"/></svg>
+        </button>
+        <button id="rotateCwBtn" class="icon-btn" type="button" title="Rotate clockwise" aria-label="Rotate clockwise">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.55 5.55 11 1v3.07C7.06 4.56 4 7.92 4 12s3.05 7.44 7 7.93v-2.02c-2.84-.48-5-2.94-5-5.91s2.16-5.43 5-5.91V10l4.55-4.45zM19.93 11c-.17-1.39-.72-2.73-1.62-3.89l-1.42 1.42c.54.75.88 1.6 1.02 2.47h2.02zM13 17.9v2.02c1.39-.17 2.74-.71 3.9-1.61l-1.44-1.44c-.75.54-1.59.89-2.46 1.03zm3.89-2.42 1.42 1.41c.9-1.16 1.45-2.5 1.62-3.89h-2.02c-.14.87-.48 1.72-1.02 2.48z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar-right">
+      <button
+        id="darkModeBtn"
+        class="icon-btn dark-toggle-btn"
+        type="button"
+        aria-pressed="true"
+        title="Toggle Dark Mode (Alt+Shift+D)"
+        aria-label="Toggle Dark Mode"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>
+        </svg>
+      </button>
+
+      <button id="findToggleBtn" class="icon-btn" type="button" title="Find in document (Ctrl+F)" aria-label="Find in document">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      </button>
+
+      <button id="downloadBtn" class="icon-btn" type="button" title="Download (Ctrl+S)" aria-label="Download PDF">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1z"/></svg>
+      </button>
+
+      <button id="printBtn" class="icon-btn" type="button" title="Print (Ctrl+P)" aria-label="Print PDF">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="loadingBar" class="loading-bar" hidden>
+    <div id="loadingProgress" class="loading-progress"></div>
+  </div>
+
+  <div id="findBar" class="find-bar" role="dialog" aria-label="Find in document" hidden>
+    <input id="findInput" class="find-input" type="text" placeholder="Find in PDF…" aria-label="Find text" />
+    <span id="findCount" class="find-count"></span>
+    <button id="findPrevBtn" class="icon-btn small" type="button" title="Previous match (Shift+Enter)" aria-label="Previous match">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
+    </button>
+    <button id="findNextBtn" class="icon-btn small" type="button" title="Next match (Enter)" aria-label="Next match">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+    </button>
+    <button id="findCloseBtn" class="icon-btn small" type="button" title="Close (Esc)" aria-label="Close find bar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+
+  <div id="viewerContainer" class="viewer-container" tabindex="0">
+    <div id="viewer" class="pdfViewer"></div>
+  </div>
+
+  <div id="pickerOverlay" class="overlay-card" hidden>
+    <div class="card">
+      <h2>Open a Local PDF</h2>
+      <p>Drop a <code>.pdf</code> file anywhere on this page or choose one from your computer.</p>
+      <input id="localFileInput" type="file" accept="application/pdf,.pdf" hidden />
+      <button id="chooseFileBtn" class="btn primary" type="button">Choose PDF File</button>
+    </div>
+  </div>
+
+  <div id="errorOverlay" class="overlay-card" hidden>
+    <div class="card">
+      <h2>Unable to Load PDF</h2>
+      <p id="errorMessage">The PDF could not be opened in this viewer.</p>
+      <div class="card-actions">
+        <button id="retryBtn" class="btn secondary" type="button">Retry</button>
+        <button id="fallbackBtn" class="btn primary" type="button" hidden>Open in Browser Default Viewer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="passwordModal" class="overlay-card modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="passwordHeading" hidden>
+    <form id="passwordForm" class="card">
+      <h2 id="passwordHeading">Password Required</h2>
+      <p id="passwordMessage">This PDF is password protected. Enter the password to open it.</p>
+      <input id="passwordInput" class="modal-input" type="password" autocomplete="current-password" required />
+      <div class="card-actions">
+        <button id="passwordCancelBtn" class="btn secondary" type="button">Cancel</button>
+        <button class="btn primary" type="submit">Unlock</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="printStatus" class="print-toast" hidden>Preparing pages for print…</div>
+  <div id="printContainer" aria-hidden="true"></div>
+
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>

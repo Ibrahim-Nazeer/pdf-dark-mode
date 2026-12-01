@@ -1,0 +1,167 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  width: 288px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  color: #e8eaed;
+  background: #202124;
+}
+
+.popup {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #292a2d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.hint {
+  font-size: 11px;
+  color: #9aa0a6;
+}
+
+.switch-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch-track {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: #5f6368;
+  transition: background-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e8eaed;
+  transition: transform 0.15s ease;
+}
+
+.switch-input:checked + .switch-track {
+  background: #8ab4f8;
+}
+
+.switch-input:checked + .switch-track .switch-thumb {
+  transform: translateX(14px);
+  background: #202124;
+}
+
+.switch-input:focus-visible + .switch-track {
+  outline: 2px solid #8ab4f8;
+  outline-offset: 2px;
+}
+
+.primary-btn,
+.secondary-btn {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.primary-btn {
+  background: #8ab4f8;
+  color: #202124;
+}
+
+.primary-btn:hover {
+  background: #aecbfa;
+}
+
+.secondary-btn {
+  background: transparent;
+  color: #8ab4f8;
+  border-color: rgba(138, 180, 248, 0.35);
+}
+
+.secondary-btn:hover {
+  background: rgba(138, 180, 248, 0.1);
+}
+
+.file-access {
+  padding: 10px 12px;
+  background: #292a2d;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.file-status {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.file-status.ok {
+  color: #81c995;
+}
+
+.file-status.warn {
+  color: #fdd663;
+}
+
+.file-instructions {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #bdc1c6;
+}
+
+.file-instructions code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 11px;
+}

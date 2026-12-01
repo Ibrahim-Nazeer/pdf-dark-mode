@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Dark PDF Viewer</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="popup">
+    <header class="header">
+      <img src="../icons/icon32.png" alt="" class="logo" width="20" height="20" />
+      <h1 class="title">Dark PDF Viewer</h1>
+    </header>
+
+    <label class="row toggle-row" for="darkModeToggle">
+      <span class="label-group">
+        <span class="label">Dark Mode</span>
+        <span class="hint">Shortcut in viewer: Alt+Shift+D</span>
+      </span>
+      <input id="darkModeToggle" type="checkbox" class="switch-input" />
+      <span class="switch-track" aria-hidden="true">
+        <span class="switch-thumb"></span>
+      </span>
+    </label>
+
+    <button id="openLocalBtn" type="button" class="primary-btn">
+      Open Local PDF…
+    </button>
+
+    <section id="fileAccessBox" class="file-access" hidden>
+      <div class="file-status" id="fileStatusText"></div>
+      <p class="file-instructions" id="fileInstructions" hidden>
+        To open local <code>file://</code> PDFs automatically, enable
+        <strong>Allow access to file URLs</strong> in extension settings.
+      </p>
+      <button id="openExtSettingsBtn" type="button" class="secondary-btn" hidden>
+        Open Extension Settings
+      </button>
+    </section>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

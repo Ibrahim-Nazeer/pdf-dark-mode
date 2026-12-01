@@ -1,0 +1,14 @@
+{
+  "name": "dark-pdf-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lightweight Manifest V3 PDF viewer with dark mode matching the Chromium/Brave PDF viewer UI.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^5.7.284"
+  }
+}
