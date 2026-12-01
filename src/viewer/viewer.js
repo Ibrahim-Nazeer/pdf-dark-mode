@@ -7,6 +7,7 @@ import {
   PDFHistory,
   PDFLinkService,
   PDFViewer,
+  RenderingStates,
 } from "../pdfjs/web/pdf_viewer.mjs";
 import { getDisplayFilename } from "../shared/pdf-detection.js";
 import { loadPrefs, savePrefs, subscribePrefs } from "../shared/storage.js";
@@ -21,7 +22,12 @@ const PDFJS_ASSETS = {
   iccUrl: "../pdfjs/iccs/",
   isEvalSupported: false,
   enableXfa: false,
+  withCredentials: true,
+  canvasMaxAreaInBytes: 4 * 1024 * 1024,
+  verbosity: 0,
 };
+const MAX_CANVAS_PIXELS = 3_145_728;
+const PDF_CLEANUP_IDLE_MS = 1500;
 
 const els = {
   docTitle: document.getElementById("docTitle"),
@@ -82,6 +88,8 @@ const state = {
   loadingTask: null,
   isPrinting: false,
   zoomSaveTimer: 0,
+  cacheTrimTimer: 0,
+  documentCleanupTimer: 0,
 };
 
 const inkOverlay = new TemporaryInkOverlay({
@@ -110,6 +118,9 @@ const pdfViewer = new PDFViewer({
   annotationEditorMode: 0,
   annotationMode: 1,
   textLayerMode: 1,
+  maxCanvasPixels: MAX_CANVAS_PIXELS,
+  capCanvasAreaFactor: 110,
+  enableDetailCanvas: false,
 });
 linkService.setViewer(pdfViewer);
 const pdfHistory = new PDFHistory({ eventBus, linkService });
@@ -229,6 +240,11 @@ function requestPassword(reason) {
 }
 
 async function closeCurrentDocument() {
+  clearTimeout(state.cacheTrimTimer);
+  state.cacheTrimTimer = 0;
+  clearTimeout(state.documentCleanupTimer);
+  state.documentCleanupTimer = 0;
+
   if (state.loadingTask) {
     try {
       await state.loadingTask.destroy();
@@ -303,6 +319,10 @@ async function openPdfSource(source, displayName) {
   } catch (err) {
     els.loadingBar.hidden = true;
     if (err?.name === "AbortException") return;
+    if (err?.status === 403 && state.sourceUrl) {
+      await fallbackToBrowserViewer();
+      return;
+    }
     showLoadError(err);
   }
 }
@@ -500,6 +520,81 @@ function applyPageInput() {
   updatePageControls();
 }
 
+function trimPageCache(margin = 1) {
+  if (!state.pdfDocument) return;
+  const current = pdfViewer.currentPageNumber || 1;
+  const cachedViews = pdfViewer.getCachedPageViews?.();
+  if (!cachedViews) return;
+
+  const containerRect = els.viewerContainer.getBoundingClientRect();
+  for (const pageView of cachedViews) {
+    if (
+      !pageView ||
+      pageView.renderingState === RenderingStates.RUNNING ||
+      pageView.renderingState === RenderingStates.PAUSED
+    ) {
+      continue;
+    }
+    if (Math.abs(pageView.id - current) <= margin) {
+      continue;
+    }
+    const pageRect = pageView.div?.getBoundingClientRect();
+    if (
+      pageRect &&
+      pageRect.bottom >= containerRect.top &&
+      pageRect.top <= containerRect.bottom
+    ) {
+      continue;
+    }
+    pageView.destroy();
+  }
+}
+
+function scheduleTrimPageCache() {
+  if (state.cacheTrimTimer) {
+    clearTimeout(state.cacheTrimTimer);
+  }
+  state.cacheTrimTimer = window.setTimeout(() => {
+    state.cacheTrimTimer = 0;
+    trimPageCache(1);
+  }, 350);
+}
+
+function scheduleDocumentCleanup() {
+  clearTimeout(state.documentCleanupTimer);
+  state.documentCleanupTimer = 0;
+  if (!document.hidden || !state.pdfDocument || state.isPrinting) return;
+
+  state.documentCleanupTimer = window.setTimeout(async () => {
+    state.documentCleanupTimer = 0;
+    const pdfDocument = state.pdfDocument;
+    if (
+      !document.hidden ||
+      !pdfDocument ||
+      state.isPrinting
+    ) {
+      return;
+    }
+
+    for (let pageNumber = 1; pageNumber <= pdfViewer.pagesCount; pageNumber++) {
+      const pageView = pdfViewer.getPageView(pageNumber - 1);
+      if (
+        pageView?.renderingState === RenderingStates.RUNNING ||
+        pageView?.renderingState === RenderingStates.PAUSED
+      ) {
+        return;
+      }
+    }
+
+    trimPageCache(0);
+    try {
+      await pdfDocument.cleanup();
+    } catch (error) {
+      console.warn("PDF.js could not clean up idle document resources.", error);
+    }
+  }, PDF_CLEANUP_IDLE_MS);
+}
+
 function wireEvents() {
   eventBus.on("pagesinit", () => {
     pdfViewer.currentScaleValue = state.zoomMode || "auto";
@@ -514,6 +609,12 @@ function wireEvents() {
 
   eventBus.on("pagechanging", () => {
     updatePageControls();
+    scheduleTrimPageCache();
+  });
+
+  eventBus.on("pagerendered", () => {
+    scheduleTrimPageCache();
+    scheduleDocumentCleanup();
   });
 
   eventBus.on("scalechanging", () => {
@@ -669,6 +770,15 @@ function wireEvents() {
     }
   });
 
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      trimPageCache(0);
+      scheduleDocumentCleanup();
+    } else {
+      clearTimeout(state.documentCleanupTimer);
+      state.documentCleanupTimer = 0;
+    }
+  });
   window.addEventListener("wheel", handleWheelZoom, { passive: false });
   window.addEventListener("keydown", handleGlobalKeydown);
 }

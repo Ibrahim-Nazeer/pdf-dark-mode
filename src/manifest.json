@@ -20,7 +20,8 @@
   "permissions": [
     "storage",
     "tabs",
-    "webRequest"
+    "webRequest",
+    "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
     "<all_urls>"

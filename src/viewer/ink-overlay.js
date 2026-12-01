@@ -40,6 +40,7 @@ export class TemporaryInkOverlay {
     if (!next) {
       this.#finishAllActiveStrokes();
     }
+    this.resize();
     this.onModeChange?.(next);
   }
 
@@ -69,10 +70,15 @@ export class TemporaryInkOverlay {
     this.strokes = [];
     this.activeStrokesByPointer.clear();
     this.#stopLoop();
-    this.render();
+    this.resize();
   }
 
   resize() {
+    if (!this.active && this.strokes.length === 0) {
+      this.#releaseCanvas();
+      return;
+    }
+    this.canvas.hidden = false;
     const width = this.viewerContainer.clientWidth;
     const height = this.viewerContainer.clientHeight;
     const dpr = window.devicePixelRatio || 1;
@@ -81,6 +87,16 @@ export class TemporaryInkOverlay {
     this.canvas.width = Math.max(1, Math.floor(width * dpr));
     this.canvas.height = Math.max(1, Math.floor(height * dpr));
     this.render();
+  }
+
+  #releaseCanvas() {
+    this.canvas.hidden = true;
+    this.canvas.style.width = "0px";
+    this.canvas.style.height = "0px";
+    if (this.canvas.width !== 1 || this.canvas.height !== 1) {
+      this.canvas.width = 1;
+      this.canvas.height = 1;
+    }
   }
 
   requestRender() {
@@ -226,6 +242,10 @@ export class TemporaryInkOverlay {
     this.rafId = 0;
     const now = performance.now();
     this.strokes = this.strokes.filter((stroke) => computeStrokeAlpha(stroke, now) > 0);
+    if (!this.active && this.strokes.length === 0) {
+      this.#releaseCanvas();
+      return;
+    }
     this.render(now);
 
     if (this.strokes.some((stroke) => stroke.autoFade !== false)) {
@@ -241,6 +261,7 @@ export class TemporaryInkOverlay {
   }
 
   render(now = performance.now()) {
+    if (this.canvas.hidden) return;
     const ctx = this.ctx;
     if (!ctx) return;
 
