@@ -2,6 +2,27 @@
 
 A lightweight Chromium/Brave Manifest V3 PDF viewer mirroring the default PDF viewer controls with persistent **Dark Mode** as the sole functional addition. Powered locally by Mozilla's [`pdfjs-dist`](https://github.com/mozilla/pdf.js) (Apache-2.0).
 
+## Why This Exists
+
+The built-in PDF viewer in Google Chrome and Brave renders documents on a bright white canvas with no native dark-page reading mode. Many third-party PDF extensions replace the viewer with heavy toolbars, annotation suites, sidebars, or remote dependencies.
+
+**Dark PDF Viewer** keeps the familiar, distraction-free Chromium/Brave PDF layout and essential controls—and adds persistent Dark Mode while running 100% locally inside the browser.
+
+## Features
+
+- **Familiar, Minimalist Top Toolbar:** Document title, page jump (`N / Total`) with previous/next buttons, zoom in/out/percentage input, fit-to-width / fit-to-page toggle, clockwise & counter-clockwise rotation, download, print, and text search.
+- **Persistent Dark Mode (`Alt+Shift+D`):** Toggle dark pages directly from the toolbar or extension popup; your preference (and last zoom/fit mode) persists across sessions and syncs across open tabs via `chrome.storage.local`.
+- **Selectable & Searchable Text:** Full text selection and floating find bar (`Ctrl+F` / `Cmd+F`) with match counter (`current / total`) and un-inverted highlight colors.
+- **True Ink Printing & Original Downloads:** Printing renders un-inverted white-page ink (`@media print`), and Download saves the original PDF bytes directly.
+- **Edge-Case Handling:** Supports password-protected PDFs, drag-and-drop or local file picking, `Content-Disposition: attachment` download preservation, and a one-click **Open in Browser Default Viewer** fallback if a document fails to load.
+- **Strict Restraint & Offline Privacy:** Zero remote scripts, zero telemetry, and no annotation suites, sidebars, form editors, or cloud sync.
+
+## How Dark Mode Works
+
+When Dark Mode is enabled, the viewer applies a soft-contrast CSS filter (`invert(0.88) hue-rotate(180deg) contrast(0.95) brightness(0.96)`) specifically to each rendered PDF canvas wrapper rather than the entire page overlay. This avoids harsh pure-black/pure-white glare, preserves approximate color hues for syntax highlighting and links, and keeps text selection highlights and search matches un-inverted.
+
+> **Note:** Because pages are rendered to canvas, raster photos or already-dark slides will also shift in brightness/color. Click the moon button in the toolbar (or press `Alt+Shift+D`) at any time to view original colors.
+
 ## Build
 
 ```bash
@@ -33,3 +54,31 @@ Alternatively, click the extension toolbar icon and use **Open Local PDF…** (o
 - `Ctrl+P` / `Cmd+P` — Print (always renders un-inverted white-page ink)
 - `Ctrl+S` / `Cmd+S` — Download original PDF
 - `Ctrl+=` / `Ctrl+-` / `Ctrl+0` — Zoom in / out / reset
+
+## Project Structure
+
+```text
+├── scripts/
+│   └── build.mjs                 # Bundles src/, icons, and local pdfjs-dist assets into dist/
+├── src/
+│   ├── manifest.json             # Manifest V3 config (CSP with 'wasm-unsafe-eval', permissions)
+│   ├── background/
+│   │   └── service-worker.js     # Inline PDF header detection & fallback bypass tracking
+│   ├── content/
+│   │   └── detect-pdf.js         # Detects file:// and application/pdf documents at document_start
+│   ├── popup/                    # Toolbar popup (Dark Mode switch, local picker, file:// guidance)
+│   ├── shared/                   # Pure PDF detection helpers & chrome.storage.local wrapper
+│   └── viewer/                   # Chromium-style viewer UI, PDF.js initialization, dark mode & print
+└── tests/
+    └── extension.test.mjs        # Unit tests for PDF response detection and dist/ bundle checks
+```
+
+## Tests
+
+```bash
+npm test
+```
+
+## Third-Party Notice
+
+PDF parsing, rendering, text selection, and search are powered locally by Mozilla's [`pdfjs-dist`](https://github.com/mozilla/pdf.js), licensed under the **Apache License 2.0** (bundled in `dist/pdfjs/LICENSE`).
